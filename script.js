@@ -3,19 +3,34 @@ const shortLink = document.getElementById("shortLink");
 
 document.getElementById("shortenBtn").addEventListener("click", async () => {
   const longUrl = document.getElementById("longUrl").value;
+  const button = document.getElementById("shortenBtn");
 
-  const response = await fetch("http://localhost:5000/shorten", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ originalUrl: longUrl })  
-  });
+  try {
+    button.disabled = true;
+    const response = await fetch("/shorten", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ originalUrl: longUrl })
+    });
 
-  const data = await response.json();
-  
-  shortLink.href = data.shortUrl;
-  shortLink.textContent = data.shortUrl;
+    const contentType = response.headers.get("content-type") || "";
+    if (!contentType.includes("application/json")) {
+      throw new Error("The server returned an invalid response.");
+    }
 
-  resultBox.style.display = "block";
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.error || "Could not shorten the URL.");
+    }
+
+    shortLink.href = data.shortUrl;
+    shortLink.textContent = data.shortUrl;
+    resultBox.style.display = "block";
+  } catch (error) {
+    alert(error.message);
+  } finally {
+    button.disabled = false;
+  }
 });
 
 // Copy button
